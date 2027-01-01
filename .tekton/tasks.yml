@@ -1,32 +1,29 @@
+---
 apiVersion: tekton.dev/v1beta1
 kind: Task
 metadata:
   name: cleanup
 spec:
-  description: This task will clean up a workspace by deleting all the files.
   workspaces:
     - name: source
   steps:
     - name: remove
       image: alpine:3
       workingDir: $(workspaces.source.path)
+      securityContext:
+        runAsUser: 0
       script: |
-        #!/usr/bin/env sh
-        set -eu
-        echo "Removing all files from workspace..."
-        rm -rf ./* ./.[!.]* 2>/dev/null || true
+        find . -mindepth 1 -delete
 ---
 apiVersion: tekton.dev/v1beta1
 kind: Task
 metadata:
   name: nose
 spec:
-  description: This task runs nose test cases
   workspaces:
     - name: source
   params:
     - name: args
-      description: Arguments to pass to nose
       type: string
       default: "-v"
   steps:
@@ -36,6 +33,5 @@ spec:
       script: |
         #!/bin/bash
         set -e
-        python -m pip install --upgrade pip wheel
         pip install -r requirements.txt
         nosetests $(params.args)
